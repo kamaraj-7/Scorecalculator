@@ -48,12 +48,22 @@ body{
   line-height:1.5;
   overflow-x:hidden;
 }
+#fireworksCanvas{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  pointer-events:none;
+  z-index:9999;
+}
 .wrap{
   width:min(100%,860px);
   margin:0 auto;
   display:flex;
   flex-direction:column;
   gap:clamp(14px,2.2vw,20px);
+  position:relative;
+  z-index:1;
 }
 header{
   min-width:0;
@@ -78,17 +88,19 @@ header:after{
 }
 .brand-lockup{display:flex;align-items:center;gap:12px;min-width:0}
 .brand-mark{
-  width:clamp(46px,7vw,60px);
-  height:clamp(46px,7vw,60px);
+  width:clamp(50px,7vw,62px);
+  height:clamp(50px,7vw,62px);
   flex:none;
   overflow:hidden;
-  border:1.5px solid #E5C65E;
-  border-radius:15px;
-  background:#071F16;
-  box-shadow:0 0 24px #D7B84E45;
+  border:1.5px solid #F4D06F;
+  border-radius:16px;
+  background:radial-gradient(circle at 30% 20%,#174B32,#071F16);
+  box-shadow:0 0 24px #F4D06F45,inset 0 0 12px #F4D06F22;
+  display:grid;
+  place-items:center;
   animation:spartan-float 4.5s ease-in-out infinite;
 }
-.brand-mark img{display:block;width:100%;height:100%;object-fit:cover}
+.brand-mark img,.brand-mark svg{display:block;width:100%;height:100%;object-fit:cover}
 .brand{font-family:var(--f-display);font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:.055em;color:#F7F4E8;line-height:1.05;text-transform:uppercase}
 .brand span{color:#F4D06F}
 .brand-sub{margin-top:4px;color:#B7C9B7;font-size:clamp(9px,1.5vw,10px);font-weight:800;letter-spacing:.18em}
@@ -118,7 +130,7 @@ header:after{
   display:flex;
   flex-direction:column;
 }
-h2,details.sc summary,details.squad-manager summary{
+h2,details.sc summary,details.squad-manager summary,details.over-hist summary{
   color:#F4D06F;
   font-family:var(--f-display);
   letter-spacing:.065em;
@@ -231,6 +243,10 @@ button{font:inherit;cursor:pointer;border:none;border-radius:12px;touch-action:m
     inset 0 1px 0 #FFFFFF22;
   animation:boardAura 4.5s ease-in-out infinite;
 }
+.board.victory{
+  border-color:#F4D06F;
+  box-shadow:0 0 0 2px #F4D06F55,0 0 54px #F4D06F55,0 20px 44px #00000099;
+}
 .board:before{
   content:"";
   position:absolute;
@@ -311,7 +327,7 @@ button{font:inherit;cursor:pointer;border:none;border-radius:12px;touch-action:m
 /* Styled Run-Rate & Match Metric Pills */
 .rr-strip{
   display:grid;
-  grid-template-columns:repeat(auto-fit,minmax(108px,1fr));
+  grid-template-columns:repeat(auto-fit,minmax(104px,1fr));
   gap:9px;
 }
 .rr-pill{
@@ -370,12 +386,65 @@ button{font:inherit;cursor:pointer;border:none;border-radius:12px;touch-action:m
 
 .over{display:flex;gap:7px;flex-wrap:wrap;min-height:34px;align-items:center}
 .over .lab{font-size:11px;font-weight:800;color:#A5C1A9;margin-right:4px;text-transform:uppercase;letter-spacing:.08em}
-.b{min-width:33px;height:33px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--f-display);font-weight:700;font-size:15px;background:#FFFFFF18;color:#F8F5E9;border:1px solid #FFFFFF18}
+.b{min-width:32px;height:32px;padding:0 7px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--f-display);font-weight:700;font-size:14px;background:#FFFFFF18;color:#F8F5E9;border:1px solid #FFFFFF18}
 .b.four,.b.six{background:linear-gradient(135deg,#F4D06F,#D4AF37);color:#142616;border-color:#FFF0B3;box-shadow:0 0 12px #F4D06F55}
 .b.w{background:#C83E37;color:#fff;border-color:#FF8B85;box-shadow:0 0 12px #C83E3766}
 .b.x{background:#997326;color:#FFFBEB;border-color:#F4D06F66}
 .prev{font-size:13px;color:#B8CEBA}
-.result{font-family:var(--f-display);font-size:25px;font-weight:800;color:#F4D06F;text-shadow:0 0 18px #F4D06F55}
+.result-banner{
+  background:linear-gradient(135deg,#F4D06F30,#34D39925);
+  border:1.5px solid #F4D06F;
+  border-radius:16px;
+  padding:12px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  box-shadow:0 0 28px #F4D06F38;
+}
+.result{font-family:var(--f-display);font-size:26px;font-weight:900;color:#F4D06F;text-shadow:0 0 18px #F4D06F66;letter-spacing:.02em}
+.mvp-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:13px;
+  font-weight:700;
+  color:#FFFBEB;
+  background:#09271B99;
+  border:1px solid #F4D06F55;
+  padding:6px 10px;
+  border-radius:10px;
+}
+
+/* ---------- OVER-BY-OVER HISTORY ---------- */
+details.over-hist{padding:0}
+details.over-hist summary{cursor:pointer;font-weight:800;font-size:18px;padding:15px 18px}
+.oh-body{padding:0 18px 18px;display:flex;flex-direction:column;gap:14px}
+.oh-inn-title{font-size:15px;font-weight:800;color:#F4D06F;margin:0;display:flex;justify-content:space-between;align-items:center}
+.oh-list{display:flex;flex-direction:column;gap:8px}
+.oh-row{
+  background:#09271B;
+  border:1px solid #315B40;
+  border-radius:13px;
+  padding:10px 12px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.oh-row.big-over{border-color:#F4D06F88;box-shadow:0 0 14px #F4D06F1A}
+.oh-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.oh-ov-num{font-family:var(--f-display);font-weight:800;font-size:16px;color:#F4D06F;letter-spacing:.04em}
+.oh-bowler{font-size:12px;color:#B5C8B8;font-weight:600}
+.oh-runs{
+  font-family:var(--f-display);
+  font-size:15px;
+  font-weight:800;
+  color:#6EE7B7;
+  background:#153F2B;
+  border:1px solid #34D39944;
+  padding:2px 9px;
+  border-radius:999px;
+}
+.oh-balls{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 
 /* ---------- BEGINNER-FRIENDLY EXTRA RUNS DRAWER ---------- */
 .extra-drawer{
@@ -389,30 +458,10 @@ button{font:inherit;cursor:pointer;border:none;border-radius:12px;touch-action:m
   box-shadow:0 0 24px #F4D06F33;
   animation:drawerIn .2s ease-out;
 }
-.extra-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-}
-.extra-title{
-  font-family:var(--f-display);
-  font-size:18px;
-  font-weight:800;
-  letter-spacing:.04em;
-  color:#F4D06F;
-  text-transform:uppercase;
-}
-.extra-sub{
-  font-size:12px;
-  color:#E8DEC0;
-  margin:0;
-}
-.extra-grid{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:8px;
-}
+.extra-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.extra-title{font-family:var(--f-display);font-size:18px;font-weight:800;letter-spacing:.04em;color:#F4D06F;text-transform:uppercase}
+.extra-sub{font-size:12px;color:#E8DEC0;margin:0}
+.extra-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ex-opt{
   background:linear-gradient(160deg,#16422C,#0D2D1D);
   border:1px solid #F4D06F77;
@@ -426,21 +475,8 @@ button{font:inherit;cursor:pointer;border:none;border-radius:12px;touch-action:m
   gap:2px;
   box-shadow:0 4px 10px #0004;
 }
-.ex-opt b{
-  font-family:var(--f-display);
-  font-size:21px;
-  line-height:1.05;
-  color:#F4D06F;
-}
-.ex-opt span{
-  font-size:11px;
-  color:#CBE0CC;
-  font-weight:600;
-}
-.ex-opt:hover{
-  border-color:#F4D06F;
-  background:linear-gradient(160deg,#20593D,#133C27);
-}
+.ex-opt b{font-family:var(--f-display);font-size:21px;line-height:1.05;color:#F4D06F}
+.ex-opt span{font-size:11px;color:#CBE0CC;font-weight:600}
 
 /* ---------- SCORING KEYPAD ---------- */
 .pick{border-color:#F4D06F;background:linear-gradient(145deg,#153D29,#0C2C1E);box-shadow:0 0 24px #F4D06F22}
@@ -544,11 +580,40 @@ td .how{display:block;font-size:12px;color:#AFC2B0}
 </head>
 <body>
 
+<canvas id="fireworksCanvas" aria-hidden="true"></canvas>
+
 <div class="wrap">
   <header>
     <div class="brand-lockup">
-      <div class="brand-mark" aria-hidden="true"><img src="data:image/jpeg;base64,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" alt="XI Spartans cricket logo"></div>
-      <div><div class="brand">XI <span>SPARTANS</span></div><div class="brand-sub">HOME XI · SCORECARD &amp; MATCH CENTRE</div></div>
+      <div class="brand-mark" id="brandLogoBox" aria-hidden="true">
+        <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="XI Spartans Crest">
+          <defs>
+            <linearGradient id="spGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#FFF0A8"/>
+              <stop offset="50%" stop-color="#F4D06F"/>
+              <stop offset="100%" stop-color="#B88924"/>
+            </linearGradient>
+            <linearGradient id="spField" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#174D33"/>
+              <stop offset="100%" stop-color="#061D13"/>
+            </linearGradient>
+          </defs>
+          <path d="M60 8 L104 24 V60 C104 88 83 105 60 113 C37 105 16 88 16 60 V24 Z" fill="url(#spField)" stroke="url(#spGold)" stroke-width="5"/>
+          <path d="M60 15 L97 29 V59 C97 82 79 97 60 104 C41 97 23 82 23 59 V29 Z" fill="none" stroke="#F4D06F" stroke-opacity="0.35" stroke-width="1.5"/>
+          <!-- Crossed cricket bats behind helmet -->
+          <line x1="34" y1="86" x2="86" y2="34" stroke="#E5C65E" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="86" y1="86" x2="34" y2="34" stroke="#E5C65E" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- Spartan Plume & Helmet -->
+          <path d="M44 36 C48 21, 72 21, 76 36 C68 32, 52 32, 44 36 Z" fill="url(#spGold)"/>
+          <path d="M41 44 C41 33, 79 33, 79 44 V65 L69 75 V58 H63 V76 H57 V58 H51 V75 L41 65 Z" fill="url(#spGold)"/>
+          <!-- XI Monogram -->
+          <text x="60" y="95" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-weight="900" font-size="18" fill="#FFFBEB" letter-spacing="1.5">XI</text>
+        </svg>
+      </div>
+      <div>
+        <div class="brand">XI <span>SPARTANS</span></div>
+        <div class="brand-sub">HOME XI · SCORECARD &amp; MATCH CENTRE</div>
+      </div>
     </div>
     <span id="net" class="chip">Not started</span>
   </header>
@@ -589,7 +654,7 @@ td .how{display:block;font-size:12px;color:#AFC2B0}
       </div>
       <label id="oneSideLab" for="oneSide" class="chk" hidden><input type="checkbox" id="oneSide"><span><b>One-side batting</b><br>One batter at a time, no non-striker. Every player bats, so the team is all out when all are out.</span></label>
       <label id="lastManLab" for="lastMan" class="chk" hidden><input type="checkbox" id="lastMan"><span><b>Last man bats alone</b><br>Two batters as normal. When one batter is left, he keeps batting alone until he's out.</span></label>
-      <p id="rosterNote" class="note" hidden>One name per line, 2 to 15 players. Leave a box empty to use Player 1, Player 2 and so on. All out when one batter is left.</p>
+      <p id="rosterNote" class="note" hidden>One name per line, 2 to 15 players. Leave a box empty to use Player 1, Player 2 and so on.</p>
       <div class="row2">
         <label for="ov">Overs per side<input id="ov" type="number" inputmode="numeric" min="1" max="50" value="6"></label>
         <label for="wk" id="wkLab">Wickets per side<input id="wk" type="number" inputmode="numeric" min="1" max="14" value="5"></label>
@@ -641,6 +706,12 @@ td .how{display:block;font-size:12px;color:#AFC2B0}
     </div>
   </section>
 
+  <!-- Over-by-over history breakdown -->
+  <details id="overHistWrap" class="card over-hist" hidden open>
+    <summary>📊 Over-by-over history</summary>
+    <div class="oh-body" id="overHist"></div>
+  </details>
+
   <details id="squadManager" class="card squad-manager" hidden>
     <summary>👥 XI Spartans &amp; Squad Manager</summary>
     <div class="squad-tools">
@@ -658,13 +729,14 @@ td .how{display:block;font-size:12px;color:#AFC2B0}
   </details>
 
   <section id="shareCard" class="card" hidden>
-    <h2>Share live score</h2>
+    <h2>Share live score &amp; summary</h2>
     <div class="share">
       <div id="qr" aria-label="QR code for the viewer link"></div>
       <div class="link">
         <code id="linkTxt"></code>
         <div class="btns">
           <button class="btn ghost" id="copyBtn">Copy link</button>
+          <button class="btn ghost" id="copySummaryBtn">Copy summary</button>
           <a class="btn ghost" id="waBtn" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">WhatsApp</a>
         </div>
       </div>
@@ -715,7 +787,87 @@ async function unseal(txt){
   return JSON.parse(new TextDecoder().decode(data));
 }
 
-let S = null, pending = null, pw = false, held = null, isViewer = false, wakeLock = null;
+let S = null, pending = null, pw = false, held = null, isViewer = false, wakeLock = null, celebrationPlayed = false;
+
+/* ---------- Victory Firecrackers Animation ---------- */
+const fwCanvas = $("fireworksCanvas");
+const fwCtx = fwCanvas.getContext("2d");
+let fwParticles = [], fwAnimId = null;
+
+function resizeFw(){
+  fwCanvas.width = window.innerWidth;
+  fwCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeFw);
+resizeFw();
+
+function spawnRocket(x, y){
+  const palette = ["#F4D06F","#FFF3B0","#34D399","#6EE7B7","#FF7A70","#FFFFFF","#F59E0B"];
+  const count = 58;
+  for(let i = 0; i < count; i++){
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+    const speed = 2.2 + Math.random() * 5.8;
+    fwParticles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      alpha: 1,
+      decay: 0.012 + Math.random() * 0.012,
+      color: palette[Math.floor(Math.random() * palette.length)],
+      size: 2.2 + Math.random() * 2.5
+    });
+  }
+}
+
+function tickFireworks(){
+  fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+  for(let i = fwParticles.length - 1; i >= 0; i--){
+    const p = fwParticles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.065; // gravity
+    p.vx *= 0.985;
+    p.alpha -= p.decay;
+    if(p.alpha <= 0){
+      fwParticles.splice(i, 1);
+      continue;
+    }
+    fwCtx.save();
+    fwCtx.globalAlpha = Math.max(0, p.alpha);
+    fwCtx.fillStyle = p.color;
+    fwCtx.shadowBlur = 10;
+    fwCtx.shadowColor = p.color;
+    fwCtx.beginPath();
+    fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    fwCtx.fill();
+    fwCtx.restore();
+  }
+  if(fwParticles.length > 0){
+    fwAnimId = requestAnimationFrame(tickFireworks);
+  } else {
+    fwAnimId = null;
+    fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+  }
+}
+
+function launchFirecrackers(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const w = fwCanvas.width, h = fwCanvas.height;
+  const bursts = [
+    [w * 0.25, h * 0.28, 0],
+    [w * 0.75, h * 0.26, 260],
+    [w * 0.50, h * 0.22, 520],
+    [w * 0.32, h * 0.42, 850],
+    [w * 0.68, h * 0.40, 1150],
+    [w * 0.50, h * 0.30, 1500]
+  ];
+  bursts.forEach(([bx, by, delay]) => {
+    setTimeout(() => {
+      spawnRocket(bx, by);
+      if(!fwAnimId) tickFireworks();
+    }, delay);
+  });
+}
 
 /* ---------- XI Spartans Home Team Logic ---------- */
 const isSpartansName = name => /spartan/i.test(String(name || ""));
@@ -752,9 +904,9 @@ function inningsOver(i){
 }
 function resultTxt(){
   const t = target(), s2 = stats(S.innings[1]), A = S.teams[0], B = S.teams[1];
-  if(s2.runs >= t){ const left = wkts(1) - s2.wk; return `${B} won by ${left} wicket${left===1?"":"s"}`; }
-  if(s2.runs === t-1) return "Match tied";
-  const by = t-1-s2.runs; return `${A} won by ${by} run${by===1?"":"s"}`;
+  if(s2.runs >= t){ const left = wkts(1) - s2.wk; return `${B} won by ${left} wicket${left===1?"":"s"}!`; }
+  if(s2.runs === t-1) return "Match tied!";
+  const by = t-1-s2.runs; return `${A} won by ${by} run${by===1?"":"s"}!`;
 }
 function ballLabel(b){
   if(b.w){ const p=[]; if(b.x) p.push(b.x==="nb"?"Nb":"Wd"); if(b.r) p.push(b.r); p.push("W"); return p.join("+"); }
@@ -767,6 +919,56 @@ function currentOver(inn){
   inn.balls.forEach(b=>{ const idx=Math.floor(legal/6); if(!b.x) legal++; out.push([idx,b]); last=idx; });
   return {idx:last, balls: out.filter(o=>o[0]===last).map(o=>o[1])};
 }
+/* Build complete over-by-over breakdown for an innings */
+function buildOversList(inn){
+  let legal = 0, cumRuns = 0, cumWkts = 0;
+  const map = new Map();
+  inn.balls.forEach(b => {
+    const idx = Math.floor(legal / 6);
+    if(!map.has(idx)) map.set(idx, {idx, balls:[], runs:0, wickets:0, bowler:b.bw, endRuns:0, endWkts:0});
+    const ov = map.get(idx);
+    const ballRuns = b.r + pen(b);
+    ov.balls.push(b);
+    ov.runs += ballRuns;
+    if(b.w) ov.wickets += 1;
+    if(b.bw != null) ov.bowler = b.bw;
+    cumRuns += ballRuns;
+    if(b.w) cumWkts += 1;
+    ov.endRuns = cumRuns;
+    ov.endWkts = cumWkts;
+    if(!b.x) legal++;
+  });
+  return Array.from(map.values());
+}
+/* Current partnership since last wicket */
+function currentPartnership(inn){
+  let runs = 0, balls = 0;
+  for(let k = inn.balls.length - 1; k >= 0; k--){
+    const b = inn.balls[k];
+    if(b.w) break;
+    runs += b.r + pen(b);
+    if(!b.x) balls++;
+  }
+  return {runs, balls};
+}
+/* Auto Player of the Match calculation (Full mode) */
+function calcMVP(){
+  if(!full() || !S.done) return null;
+  let best = null;
+  [0,1].forEach(team => {
+    S.players[team].forEach((_, p) => {
+      const bf = batFig(S.innings[team], p);
+      const wf = bowlFig(S.innings[1-team], p);
+      if(!bf.b && !wf.legal) return;
+      const pts = bf.r * 1.2 + bf.f * 1 + bf.s * 2 + wf.w * 22 - wf.r * 0.4;
+      if(!best || pts > best.pts){
+        best = {name: pname(team, p), team: S.teams[team], bf, wf, pts};
+      }
+    });
+  });
+  return best;
+}
+
 const pname = (team, p) => (S.players[team] && S.players[team][p]) || "Player " + (p+1);
 function batFig(inn, p){
   let r=0,b=0,f=0,s=0,out=null;
@@ -833,6 +1035,9 @@ function render(){
   const homeBadge = spIdx === i ? `<span class="spartan-tag">🛡️ HOME XI BATTING</span>` : (spIdx === 1-i ? `<span class="spartan-tag">🛡️ HOME XI BOWLING</span>` : "");
   const crr = st.legal ? (st.runs/(st.legal/6)).toFixed(2) : "0.00";
   const extrasTotal = st.wd + st.nb;
+  const pship = currentPartnership(inn);
+
+  $("board").classList.toggle("victory", !!S.done);
 
   let html = `<div class="bteam"><span>${esc(bat)} batting ${homeBadge}</span><span>${i===0?"1st":"2nd"} innings${S.oneSide?" · one-side":""}</span></div>
     <div class="score-row">
@@ -863,6 +1068,9 @@ function render(){
     if(inn.non!=null) w += line(inn.non, false);
     const bp = inn.bw!=null ? inn.bw : (inn.balls.length ? inn.balls[inn.balls.length-1].bw : null);
     if(bp!=null){ const f = bowlFig(inn,bp); w += `<div class="ln bw"><span>Bowling: ${esc(pname(1-i,bp))}</span><span>${oversTxt(f.legal)}-${f.r}-${f.w}</span></div>`; }
+    if(!S.oneSide && !aloneNow(i) && inn.str!=null && inn.non!=null){
+      w += `<div class="ln bw"><span>Partnership: ${pship.runs} (${pship.balls})</span></div>`;
+    }
     if(w && aloneNow(i)) w += `<div class="ln bw"><span>Last man batting alone</span></div>`;
     if(w) html += `<div class="who">${w}</div>`;
   }
@@ -873,10 +1081,37 @@ function render(){
       return `<span class="b ${c}">${ballLabel(b)}</span>`; }).join("") : `<span class="prev">Waiting for first ball</span>`) + `</div>`;
   if(i===0 && S.toss) html += `<div class="prev">${esc(S.toss)}</div>`;
   if(i===1){ const p = stats(S.innings[0]); html += `<div class="prev">${esc(S.teams[0])}: ${p.runs}/${p.wk} (${oversTxt(p.legal)} ov)</div>`; }
-  if(S.done) html += `<div class="result">${esc(resultTxt())}</div>`;
-  else if(i===0 && inn.done) html += `<div class="result">Innings break · Target ${target()}</div>`;
+
+  if(S.done){
+    const mvp = calcMVP();
+    let mvpHtml = "";
+    if(mvp){
+      const parts = [];
+      if(mvp.bf.b) parts.push(`${mvp.bf.r} (${mvp.bf.b})`);
+      if(mvp.wf.legal) parts.push(`${mvp.wf.w}/${mvp.wf.r}`);
+      mvpHtml = `<div class="mvp-badge">🏅 Player of the Match: <b>${esc(mvp.name)}</b> (${esc(mvp.team)} · ${parts.join(" & ")})</div>`;
+    }
+    html += `<div class="result-banner">
+      <div class="result">🏆 ${esc(resultTxt())}</div>
+      ${mvpHtml}
+      <div><button type="button" class="btn small" id="replayFwBtn">🎆 Replay Firecrackers</button></div>
+    </div>`;
+    if(!celebrationPlayed){
+      celebrationPlayed = true;
+      launchFirecrackers();
+    }
+  } else {
+    celebrationPlayed = false;
+    if(i===0 && inn.done) html += `<div class="result">Innings break · Target ${target()}</div>`;
+  }
+
   if(isViewer && S.u) html += `<div class="prev">Last updated ${new Date(S.u).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"})}</div>`;
   $("board").innerHTML = html;
+
+  const replayBtn = $("replayFwBtn");
+  if(replayBtn) replayBtn.onclick = launchFirecrackers;
+
+  renderOverHistory();
   renderCard();
 
   if(!isViewer){
@@ -899,6 +1134,42 @@ function render(){
     $("hint").textContent = pw ? (ex ? ex+" + wicket: tap extra runs completed before the run out" : "Wicket: tap runs completed before the out (0 if bowled or caught)") : "";
     renderPick(nd);
   }
+}
+
+/* ---------- Render Over-by-Over History ---------- */
+function renderOverHistory(){
+  const wrap = $("overHistWrap");
+  const container = $("overHist");
+  const hasAnyBalls = S.innings[0].balls.length > 0 || S.innings[1].balls.length > 0;
+  wrap.hidden = !hasAnyBalls;
+  if(!hasAnyBalls) return;
+
+  let html = "";
+  [0,1].forEach(i => {
+    const inn = S.innings[i];
+    if(!inn.balls.length) return;
+    const st = stats(inn);
+    const overs = buildOversList(inn);
+    html += `<div class="oh-inn-title"><span>${esc(S.teams[i])} (${i===0?"1st":"2nd"} inn)</span><span>${st.runs}/${st.wk} (${oversTxt(st.legal)} ov)</span></div>`;
+    html += `<div class="oh-list">`;
+    overs.forEach(ov => {
+      const bName = (full() && ov.bowler != null) ? ` · ${esc(pname(1-i, ov.bowler))}` : "";
+      const bigCls = ov.runs >= 12 ? " big-over" : "";
+      const pills = ov.balls.map(b => {
+        const c = b.w ? "w" : b.x ? "x" : b.r===4 ? "four" : b.r===6 ? "six" : "";
+        return `<span class="b ${c}">${ballLabel(b)}</span>`;
+      }).join("");
+      html += `<div class="oh-row${bigCls}">
+        <div class="oh-top">
+          <div><span class="oh-ov-num">Over ${ov.idx + 1}</span><span class="oh-bowler">${bName}</span></div>
+          <span class="oh-runs">+${ov.runs} run${ov.runs===1?"":"s"} · Total ${ov.endRuns}/${ov.endWkts}</span>
+        </div>
+        <div class="oh-balls">${pills}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  container.innerHTML = html;
 }
 
 /* ---------- Beginner-friendly Wide / No-Ball Extra Run Drawer ---------- */
@@ -954,13 +1225,14 @@ function renderCard(){
       const ai=inn.balls.findIndex(x=>x.s===a || x.out===a), bi=inn.balls.findIndex(x=>x.s===b || x.out===b);
       const ap=ai<0?99999:ai, bp=bi<0?99999:bi; return ap-bp;
     });
-    h += `<div class="tw"><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>`;
+    h += `<div class="tw"><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>`;
     batted.forEach(p=>{
       const f = batFig(inn,p);
+      const sr = f.b ? ((f.r/f.b)*100).toFixed(0) : "–";
       const how = f.out ? (f.out.wt==="r" ? "run out" : "b " + pname(1-i, f.out.bw)) : (f.b ? (!inn.done && (p===inn.str||p===inn.non) ? "batting" : "not out") : (p===inn.str||p===inn.non ? "batting" : "did not bat"));
-      h += `<tr><td>${esc(pname(i,p))}<span class="how">${esc(how)}</span></td><td>${f.r}</td><td>${f.b}</td><td>${f.f}</td><td>${f.s}</td></tr>`;
+      h += `<tr><td>${esc(pname(i,p))}<span class="how">${esc(how)}</span></td><td>${f.r}</td><td>${f.b}</td><td>${f.f}</td><td>${f.s}</td><td>${sr}</td></tr>`;
     });
-    h += `<tr><td>Extras</td><td colspan="4">${st.wd+st.nb} (wd ${st.wd}, nb ${st.nb})</td></tr></tbody></table></div>`;
+    h += `<tr><td>Extras</td><td colspan="5">${st.wd+st.nb} (wd ${st.wd}, nb ${st.nb})</td></tr></tbody></table></div>`;
     const bowled = []; inn.balls.forEach(b=>{ if(b.bw!=null && !bowled.includes(b.bw)) bowled.push(b.bw); });
     if(bowled.length){
       h += `<div class="tw"><table><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr></thead><tbody>`;
@@ -1051,7 +1323,6 @@ function undo(){
 
 document.querySelectorAll("#pad [data-r]").forEach(b=> b.addEventListener("click",()=>addBall(+b.dataset.r)));
 
-/* Toggle Wide+1 or No-ball+1 extra-runs drawer */
 $("wdBtn").onclick = ()=>{
   if(!S || isViewer || S.done || S.innings[S.cur].done || need(S.cur)) return;
   pending = (pending === "wd") ? null : "wd";
@@ -1069,7 +1340,7 @@ $("nextInn").onclick = ()=>{ S.cur = 1; commit(); };
 $("swapBtn").onclick = ()=>{ const inn=S.innings[S.cur]; [inn.str,inn.non]=[inn.non,inn.str]; commit(); };
 $("chgBowl").onclick = ()=>{ const inn=S.innings[S.cur]; inn.bw = null; commit(); };
 
-/* ---------- live squad management (XI Spartans prioritized) ---------- */
+/* ---------- live squad management ---------- */
 function renderSquadManager(){
   if(!S || !full()) return;
   const team=+$("squadTeam").value||0;
@@ -1201,6 +1472,22 @@ $("endBtn").onclick = ()=>{
   seal({t:"end"}).then(body=>fetch(RELAY+topic(), {method:"POST", body, referrerPolicy:"no-referrer"})).catch(()=>{}).finally(done);
 };
 
+function buildTextSummary(){
+  if(!S) return "";
+  const s1 = stats(S.innings[0]), s2 = stats(S.innings[1]);
+  const lines = [
+    `🏏 *${S.teams[0]} vs ${S.teams[1]}* (${S.overs} ov)`,
+    `${S.teams[0]}: ${s1.runs}/${s1.wk} (${oversTxt(s1.legal)} ov)`
+  ];
+  if(S.innings[1].balls.length || S.cur===1){
+    lines.push(`${S.teams[1]}: ${s2.runs}/${s2.wk} (${oversTxt(s2.legal)} ov)`);
+  }
+  if(S.done) lines.push(`🏆 ${resultTxt()}`);
+  const mvp = calcMVP();
+  if(mvp) lines.push(`🏅 MVP: ${mvp.name}`);
+  return lines.join("\n");
+}
+
 function startScorer(){
   ensureHomeSpartans();
   $("setup").hidden = true;
@@ -1220,6 +1507,10 @@ $("copyBtn").onclick = ()=>{
   const t = $("linkTxt").textContent;
   navigator.clipboard.writeText(t).then(()=>{ $("copyBtn").textContent="Copied"; setTimeout(()=>$("copyBtn").textContent="Copy link",1500); })
     .catch(()=>{ const r=document.createRange(); r.selectNodeContents($("linkTxt")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); });
+};
+$("copySummaryBtn").onclick = ()=>{
+  const txt = buildTextSummary() + "\n" + $("linkTxt").textContent;
+  navigator.clipboard.writeText(txt).then(()=>{ $("copySummaryBtn").textContent="Summary copied!"; setTimeout(()=>$("copySummaryBtn").textContent="Copy summary",1600); }).catch(()=>{});
 };
 
 async function keepAwake(){ try{ wakeLock = await navigator.wakeLock.request("screen"); }catch(e){} }
