@@ -576,6 +576,13 @@ td .how{display:block;font-size:12px;color:#AFC2B0}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{animation:none!important;transition:none!important}
 }
+#fx{position:fixed;inset:0;z-index:10000;pointer-events:none;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,var(--c) 0,transparent 70%);animation:fxFade 2.4s forwards}
+#fx b{display:block;font:900 clamp(70px,22vw,190px)/1 var(--f-display);color:#fff;text-shadow:0 0 18px var(--t),0 0 50px var(--t),0 6px 0 #0008;animation:fxPop .6s cubic-bezier(.2,1.8,.4,1)}
+#fx span{font-size:clamp(17px,4vw,28px);font-weight:900;background:#000b;padding:8px 18px;border-radius:999px;border:2px solid var(--t)}
+.board.hit{animation:fxShake .45s 3}
+@keyframes fxPop{from{transform:scale(.1) rotate(-14deg)}to{transform:none}}
+@keyframes fxFade{0%,75%{opacity:1}100%{opacity:0}}
+@keyframes fxShake{25%{transform:translateX(-7px) rotate(-.6deg)}75%{transform:translateX(7px) rotate(.6deg)}}
 </style>
 </head>
 <body>
@@ -1015,7 +1022,7 @@ function clean(s){
   if(mode==="full" && (players[0].length<2 || players[1].length<2)) return null;
   const pos = o => o && typeof o==="object" ? {str:ix(o.str), non:ix(o.non), bw:ix(o.bw), prev:ix(o.prev)} : null;
   return {
-    id:String(s.id||"").replace(/[^a-z0-9]/g,"").slice(0,12), mode, players, toss:String(s.toss||"").slice(0,80), oneSide: mode==="full" && !!s.oneSide, lastMan: mode==="full" && !s.oneSide && !!s.lastMan,
+    id:String(s.id||"").replace(/[^a-z0-9]/g,"").slice(0,24), mode, players, toss:String(s.toss||"").slice(0,80), oneSide: mode==="full" && !!s.oneSide, lastMan: mode==="full" && !s.oneSide && !!s.lastMan,
     teams:s.teams.map(t=>String(t).slice(0,20)),
     overs:n(s.overs,50)||1, wickets:n(s.wickets,14)||1, cur:s.cur===1?1:0, done:!!s.done, u:n(s.u,9e15), wr:s.wr!==false, nr:s.nr!==false,
     innings:s.innings.map(inn=>({ done:!!(inn&&inn.done), ...(pos(inn)||{str:null,non:null,bw:null,prev:null}),
@@ -1023,6 +1030,96 @@ function clean(s){
         r:n(b&&b.r,6), x:b&&b.x==="wd"?"wd":b&&b.x==="nb"?"nb":null, w:!!(b&&b.w),
         s:ix(b&&b.s), bw:ix(b&&b.bw), out:ix(b&&b.out), wt:b&&b.wt==="r"?"r":b&&b.wt==="b"?"b":null, pre:pos(b&&b.pre) })) }))
   };
+}
+
+/* ---------- Home XI big-moment effects ---------- */
+let seen=null, fxTimer=null;
+function checkMoment(){
+  const n=S.innings.map(x=>x.balls.length), old=seen;
+  seen={id:S.id,n};
+  if(!old||old.id!==S.id) return;
+  const i=S.cur, d=n[i]-old.n[i], sp=spartanIndex();
+  if(d<1||d>3||sp<0) return;
+  const b=S.innings[i].balls[n[i]-1], home=sp===i;
+  let f=null;
+  if(b.w) f=home?["OUT","XI Spartans lose a wicket","#B8282599","#FF5A50",0]:["WICKET!","XI Spartans strike!","#D4303099","#F4D06F",1];
+  else if(home&&b.x!=="wd"&&b.r===6) f=["SIX!","XI Spartans clear the rope!","#0E9F6E99","#34D399",1];
+  else if(home&&b.x!=="wd"&&b.r===4) f=["FOUR!","XI Spartans find the boundary!","#B8892499","#F4D06F",1];
+  if(f) showMoment(...f);
+}
+function showMoment(word,sub,c,t,party){
+  clearTimeout(fxTimer); if($("fx")) $("fx").remove();
+  const el=document.createElement("div"); el.id="fx"; el.setAttribute("role","status");
+  el.style.setProperty("--c",c); el.style.setProperty("--t",t);
+  el.innerHTML=`<div><b>${word}</b><span>${sub}</span></div>`;
+  document.body.appendChild(el);
+  const bd=$("board"); bd.classList.remove("hit"); void bd.offsetWidth; bd.classList.add("hit");
+  if(party&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    [.2,.8,.5].forEach((x,k)=>spawnRocket(fwCanvas.width*x,fwCanvas.height*(k===2?.25:.35)));
+    if(!fwAnimId) tickFireworks();
+  }
+  if(party&&navigator.vibrate) navigator.vibrate([80,40,120]);
+  fxTimer=setTimeout(()=>{el.remove(); bd.classList.remove("hit");},2400);
+}
+
+/* ---------- full scorecard download (PNG image) ---------- */
+function downloadCard(){
+  const R=[], add=(c,k)=>R.push({c:Array.isArray(c)?c:[c],k});
+  add(`${S.teams[0]} vs ${S.teams[1]}`,"title");
+  add(`${S.overs} overs per side, ${new Date(S.u||Date.now()).toLocaleDateString()}`);
+  if(S.toss) add(S.toss);
+  add(resultTxt(),"head");
+  const m=calcMVP(); if(m) add(`Player of the Match: ${m.name} (${m.team})`);
+  [0,1].forEach(i=>{
+    const inn=S.innings[i], st=stats(inn), bat=inn.balls.filter(b=>b.x!=="wd");
+    add("");
+    add(`${S.teams[i]}  ${st.runs}/${st.wk}  (${oversTxt(st.legal)} ov)`,"head");
+    add(`Fours: ${bat.filter(b=>b.r===4).length}   Sixes: ${bat.filter(b=>b.r===6).length}   Extras: ${st.wd+st.nb} (wd ${st.wd}, nb ${st.nb})`);
+    if(full()){
+      add(["Batter","R","B","4s","6s","SR"],"th");
+      S.players[i].forEach((_,p)=>{
+        const f=batFig(inn,p), here=f.b||f.out||p===inn.str||p===inn.non;
+        const how=f.out?(f.out.wt==="r"?"run out":"b "+pname(1-i,f.out.bw)):here?"not out":"did not bat";
+        add([`${pname(i,p)} (${how})`,f.r,f.b,f.f,f.s,f.b?Math.round(f.r/f.b*100):"-"]);
+      });
+      add(["Bowler","O","R","W","4s","6s"],"th");
+      [...new Set(inn.balls.map(b=>b.bw).filter(v=>v!=null))].forEach(p=>{
+        const f=bowlFig(inn,p), mine=bat.filter(b=>b.bw===p);
+        add([pname(1-i,p),oversTxt(f.legal),f.r,f.w,mine.filter(b=>b.r===4).length,mine.filter(b=>b.r===6).length]);
+      });
+    }
+    add("Fours, sixes and wickets (over.ball)","th");
+    let legal=0;
+    inn.balls.forEach(b=>{
+      const at=Math.floor(legal/6)+"."+(legal%6+1); if(!b.x) legal++;
+      const ev=[]; if(b.x!=="wd"&&(b.r===4||b.r===6)) ev.push(b.r===4?"FOUR":"SIX"); if(b.w) ev.push("WICKET");
+      if(!ev.length) return;
+      let who="";
+      if(full()) who=`${pname(i,b.w&&b.out!=null?b.out:b.s)}, bowler ${pname(1-i,b.bw)}`;
+      add(`${at}   ${ev.join(" + ")}   ${who}`, b.w?"w":b.r===6?"six":"four");
+    });
+    add("Over by over","th");
+    buildOversList(inn).forEach(o=>add(`Over ${o.idx+1}:  ${o.balls.map(ballLabel).join("  ")}   = ${o.runs} (${o.endRuns}/${o.endWkts})`));
+  });
+  const cv=document.createElement("canvas"), W=1000, H=36;
+  cv.width=W; cv.height=R.length*H+60;
+  const g=cv.getContext("2d");
+  g.fillStyle="#fff"; g.fillRect(0,0,W,cv.height); g.textBaseline="middle";
+  R.forEach((r,n)=>{
+    const y=30+n*H, bg={title:"#0D3021",head:"#F4D06F",th:"#DDE8D9",four:"#FFF3C4",six:"#D1FAE5",w:"#FFE0DD"}[r.k];
+    if(bg){ g.fillStyle=bg; g.fillRect(20,y,W-40,H-2); }
+    g.fillStyle=r.k==="title"?"#fff":"#10251A";
+    g.font=(r.k==="title"||r.k==="head"?"bold 24px":r.k==="th"?"bold 19px":"19px")+" sans-serif";
+    const table=r.c.length>1;
+    g.textAlign="left"; g.fillText(String(r.c[0]),32,y+H/2,table?520:W-64);
+    g.textAlign="right"; r.c.slice(1).forEach((v,k)=>g.fillText(String(v),640+k*80,y+H/2,75));
+  });
+  cv.toBlob(bl=>{
+    const a=document.createElement("a"); a.href=URL.createObjectURL(bl);
+    a.download=`${S.teams[0]}-vs-${S.teams[1]}-scorecard.png`.replace(/[\\/:*?"<>| ]+/g,"-");
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  });
 }
 
 /* ---------- render ---------- */
@@ -1094,7 +1191,7 @@ function render(){
     html += `<div class="result-banner">
       <div class="result">🏆 ${esc(resultTxt())}</div>
       ${mvpHtml}
-      <div><button type="button" class="btn small" id="replayFwBtn">🎆 Replay Firecrackers</button></div>
+      <div class="btns"><button type="button" class="btn small" id="dlBtn">⬇ Download full scorecard</button><button type="button" class="btn small ghost" id="replayFwBtn">🎆 Replay Firecrackers</button></div>
     </div>`;
     if(!celebrationPlayed){
       celebrationPlayed = true;
@@ -1110,6 +1207,8 @@ function render(){
 
   const replayBtn = $("replayFwBtn");
   if(replayBtn) replayBtn.onclick = launchFirecrackers;
+  if($("dlBtn")) $("dlBtn").onclick = downloadCard;
+  checkMoment();
 
   renderOverHistory();
   renderCard();
@@ -1502,6 +1601,7 @@ function startScorer(){
   $("qr").innerHTML = "";
   try{ new QRCode($("qr"), {text:link, width:132, height:132, colorDark:"#000000", colorLight:"#ffffff"}); }catch(e){ $("qr").hidden = true; }
   keepAwake(); commit();
+  if(!/^https?:$/.test(location.protocol)) $("linkTxt").textContent = "This page is opened from a file, so the link won't work on other phones. Put the page on a website (https) first.";
 }
 $("copyBtn").onclick = ()=>{
   const t = $("linkTxt").textContent;
