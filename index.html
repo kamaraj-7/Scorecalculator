@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://ntfy.sh wss://ntfy.sh; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://ntfy.sh wss://ntfy.sh wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex,nofollow">
 <title>XI Spartans Scorecard</title>
 <style>
@@ -794,6 +794,39 @@ async function unseal(txt){
   return JSON.parse(new TextDecoder().decode(data));
 }
 
+/* ---------- backup relays (MQTT, keeps the latest score) ---------- */
+const BROKERS=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];
+function mqttLink(url,name,onMsg){
+  const enc=new TextEncoder(), str=s=>{const u=enc.encode(s); return [u.length>>8,u.length&255,...u];};
+  const packet=(head,body)=>{const len=[]; let n=body.length; do{let d=n%128; n=Math.floor(n/128); len.push(n?d|128:d);}while(n); return new Uint8Array([head,...len,...body]);};
+  let ws, up=false, last=null, buf=[];
+  const publish=()=>{ if(up&&last){ ws.send(packet(0x31,[...str(name),...enc.encode(last)])); } };
+  function open(){
+    buf=[];
+    try{ ws=new WebSocket(url,"mqtt"); }catch(e){ setTimeout(open,5000); return; }
+    ws.binaryType="arraybuffer";
+    ws.onopen=()=>ws.send(packet(0x10,[...str("MQTT"),4,2,0,60,...str("xi"+Math.random().toString(36).slice(2,12))]));
+    ws.onmessage=e=>{
+      for(const v of new Uint8Array(e.data)) buf.push(v);
+      for(;;){
+        let n=0,m=1,i=1,d;
+        do{ if(i>=buf.length) return; d=buf[i++]; n+=(d&127)*m; m*=128; }while(d&128);
+        if(buf.length<i+n) return;
+        const type=buf[0]>>4, body=buf.slice(i,i+n); buf=buf.slice(i+n);
+        if(type===2&&body[1]===0){ up=true; if(onMsg) ws.send(packet(0x82,[0,1,...str(name),0])); publish(); }
+        if(type===3&&onMsg) onMsg(new TextDecoder().decode(new Uint8Array(body.slice(2+body[0]*256+body[1]))));
+      }
+    };
+    ws.onclose=()=>{ up=false; setTimeout(open,4000); };
+  }
+  open();
+  setInterval(()=>{ if(up) ws.send(new Uint8Array([0xC0,0])); },30000);
+  return { send(body){ last=body; publish(); }, up:()=>up };
+}
+let links=null;
+const backups=(name,onMsg)=>links||(links=BROKERS.map(u=>mqttLink(u,name,onMsg)));
+const backupUp=()=>!!links&&links.some(l=>l.up());
+
 let S = null, pending = null, pw = false, held = null, isViewer = false, wakeLock = null, celebrationPlayed = false;
 
 /* ---------- Victory Firecrackers Animation ---------- */
@@ -1568,7 +1601,7 @@ $("endBtn").onclick = ()=>{
   clearTimeout(armT);
   b.disabled = true; b.textContent = "Ending match…";
   const done = ()=>{ try{ localStorage.removeItem(KEY); }catch(e){} location.hash=""; location.reload(); };
-  seal({t:"end"}).then(body=>fetch(RELAY+topic(), {method:"POST", body, referrerPolicy:"no-referrer"})).catch(()=>{}).finally(done);
+  seal({t:"end"}).then(body=>(backups(topic()).forEach(l=>l.send(body)), new Promise(r=>setTimeout(r,800)).then(()=>body))).then(body=>fetch(RELAY+topic(), {method:"POST", body, referrerPolicy:"no-referrer"})).catch(()=>{}).finally(done);
 };
 
 function buildTextSummary(){
@@ -1630,11 +1663,13 @@ async function flush(){
   sending = true; dirty = false;
   try{
     const body = await seal({t:"state", s:slim()});
+    backups(topic()).forEach(l=>l.send(body));
     const r = await fetch(RELAY+topic(), {method:"POST", body, referrerPolicy:"no-referrer"});
     if(r.status===429){ dirty = true; setNet("Busy · retrying","warn"); later(10000); }
     else if(!r.ok) throw new Error("relay " + r.status);
     else { setNet("Live","live"); $("watchers").textContent = "Live. Viewers get each ball within a second or two."; }
   }catch(e){ dirty = true; setNet("Offline · will resend","warn"); $("watchers").textContent = "No internet. The latest score is sent as soon as you're back online."; later(4000); }
+  if(backupUp()){ setNet("Live","live"); $("watchers").textContent = "Live. Viewers get each ball within a second or two."; }
   sending = false;
   if(dirty) later(1200);
 }
@@ -1676,7 +1711,7 @@ async function startViewer(id, k){
       const lines = (await r.text()).trim().split("\n").filter(Boolean);
       for(const l of lines){ try{ await apply(JSON.parse(l)); }catch(e){} }
       if(!S && !ended){ setNet("Waiting…","warn"); offline("Waiting for the scorer's first update. Updates appear here automatically."); }
-    }catch(e){ setNet("No connection","bad"); offline("No internet on this phone. Retrying…"); }
+    }catch(e){ if(!backupUp()){ setNet("No connection","bad"); offline("No internet on this phone. Retrying…"); } }
   };
   const open = ()=>{
     if(ended) return;
@@ -1686,6 +1721,7 @@ async function startViewer(id, k){
     ws.onclose = ()=>{ if(ended) return; backoff = Math.min(backoff*2, 30000); setTimeout(()=>{ poll(); open(); }, backoff); };
   };
   setNet("Connecting…","warn");
+  backups(T, txt=>apply({event:"message", message:txt}));
   await poll(); open();
   setInterval(()=>{ if(!ended && document.visibilityState==="visible") poll(); }, 30000);
   document.addEventListener("visibilitychange",()=>{
