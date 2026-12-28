@@ -1118,56 +1118,62 @@ function showMoment(word,sub,c,t,party){
 
 /* ---------- full scorecard download (PNG image) ---------- */
 function downloadCard(){
-  const R=[], add=(c,k)=>R.push({c:Array.isArray(c)?c:[c],k});
-  add(`${S.teams[0]} vs ${S.teams[1]}`,"title");
-  add(`${S.overs} overs per side, ${new Date(S.u||Date.now()).toLocaleDateString()}`);
-  if(S.toss) add(S.toss);
-  add(resultTxt(),"head");
-  const m=calcMVP(); if(m) add(`Player of the Match: ${m.name} (${m.team})`);
-  [0,1].filter(i=>S.type==="chase"?i===1:S.type==="first"?i===0:true).forEach(i=>{
-    const inn=S.innings[i], st=stats(inn), bat=inn.balls.filter(b=>b.x!=="wd");
-    add("");
-    add(`${S.teams[i]}  ${st.runs}/${st.wk}  (${oversTxt(st.legal)} ov)`,"head");
-    add(`Fours: ${bat.filter(b=>b.r===4).length}   Sixes: ${bat.filter(b=>b.r===6).length}   Extras: ${st.wd+st.nb} (wd ${st.wd}, nb ${st.nb})`);
-    if(full()){
-      add(["Batter","R","B","4s","6s","SR"],"th");
-      S.players[i].forEach((_,p)=>{
-        const f=batFig(inn,p), here=f.b||f.out||p===inn.str||p===inn.non;
-        const how=f.out?(f.out.wt==="r"?"run out":"b "+pname(1-i,f.out.bw)):here?"not out":"did not bat";
-        add([`${pname(i,p)} (${how})`,f.r,f.b,f.f,f.s,f.b?Math.round(f.r/f.b*100):"-"]);
-      });
-      add(["Bowler","O","R","W","4s","6s"],"th");
-      [...new Set(inn.balls.map(b=>b.bw).filter(v=>v!=null))].forEach(p=>{
-        const f=bowlFig(inn,p), mine=bat.filter(b=>b.bw===p);
-        add([pname(1-i,p),oversTxt(f.legal),f.r,f.w,mine.filter(b=>b.r===4).length,mine.filter(b=>b.r===6).length]);
-      });
+  const W=1080, ops=[]; let y=0;
+  const box=(x,yy,w,hh,c)=>ops.push(g=>{g.fillStyle=c; g.fillRect(x,yy,w,hh);});
+  const txt=(t,x,yy,size,c,al,max)=>ops.push(g=>{g.fillStyle=c||"#14202b"; g.font=`bold ${size}px Arial, sans-serif`; g.textAlign=al||"left"; g.textBaseline="middle"; g.fillText(String(t),x,yy,max);});
+  const bar=(hh,bg,t,size,c,right)=>{box(0,y,W,hh,bg); txt(t,right?30:W/2,y+hh/2,size,c,right?"left":"center",right?640:W-60); if(right) txt(right,W-30,y+hh/2,size,c,"right"); y+=hh;};
+  const inns=[0,1].filter(i=>S.type==="chase"?i===1:S.type==="first"?i===0:true);
+  const names=i=>full()?S.players[i].map((_,p)=>p):[];
+  bar(100,"#e9ecef","MATCH SUMMARY",50,"#222");
+  inns.forEach(i=>{
+    const inn=S.innings[i], st=stats(inn), col=i?"#17733a":"#0b55a8";
+    bar(80,col,S.teams[i].toUpperCase(),38,"#fff",`${oversTxt(st.legal)} Overs | ${st.runs}-${st.wk}`);
+    const bats=names(i).map(p=>({n:pname(i,p),f:batFig(inn,p)})).filter(x=>x.f.b||x.f.r).sort((a,b)=>b.f.r-a.f.r).slice(0,4);
+    const bowls=names(1-i).map(p=>({n:pname(1-i,p),f:bowlFig(inn,p)})).filter(x=>x.f.legal||x.f.r).sort((a,b)=>b.f.w-a.f.w||a.f.r-b.f.r).slice(0,4);
+    for(let k=0;k<Math.max(bats.length,bowls.length);k++){
+      box(0,y,W,52,k%2?col+"ee":col+"dd");
+      const a=bats[k], b=bowls[k];
+      if(a){ txt(a.n.toUpperCase(),30,y+26,24,"#fff","left",320); txt(a.f.r,430,y+26,28,"#fff","right"); txt(a.f.b,500,y+26,22,"#dce8ff","right"); }
+      box(535,y,3,52,"#ffffff77");
+      if(b){ txt(b.n.toUpperCase(),560,y+26,24,"#fff","left",300); txt(`${b.f.w}-${b.f.r}`,960,y+26,28,"#fff","right"); txt(oversTxt(b.f.legal),1050,y+26,22,"#dce8ff","right"); }
+      y+=52;
     }
-    add("Fours, sixes and wickets (over.ball)","th");
-    let legal=0;
-    inn.balls.forEach(b=>{
-      const at=Math.floor(legal/6)+"."+(legal%6+1); if(!b.x) legal++;
-      const ev=[]; if(b.x!=="wd"&&(b.r===4||b.r===6)) ev.push(b.r===4?"FOUR":"SIX"); if(b.w) ev.push("WICKET");
-      if(!ev.length) return;
-      let who="";
-      if(full()) who=`${pname(i,b.w&&b.out!=null?b.out:b.s)}, bowler ${pname(1-i,b.bw)}`;
-      add(`${at}   ${ev.join(" + ")}   ${who}`, b.w?"w":b.r===6?"six":"four");
-    });
-    add("Over by over","th");
-    buildOversList(inn).forEach(o=>add(`Over ${o.idx+1}:  ${o.balls.map(ballLabel).join("  ")}   = ${o.runs} (${o.endRuns}/${o.endWkts})`));
   });
-  const cv=document.createElement("canvas"), W=1000, H=36;
-  cv.width=W; cv.height=R.length*H+60;
-  const g=cv.getContext("2d");
-  g.fillStyle="#fff"; g.fillRect(0,0,W,cv.height); g.textBaseline="middle";
-  R.forEach((r,n)=>{
-    const y=30+n*H, bg={title:"#0D3021",head:"#F4D06F",th:"#DDE8D9",four:"#FFF3C4",six:"#D1FAE5",w:"#FFE0DD"}[r.k];
-    if(bg){ g.fillStyle=bg; g.fillRect(20,y,W-40,H-2); }
-    g.fillStyle=r.k==="title"?"#fff":"#10251A";
-    g.font=(r.k==="title"||r.k==="head"?"bold 24px":r.k==="th"?"bold 19px":"19px")+" sans-serif";
-    const table=r.c.length>1;
-    g.textAlign="left"; g.fillText(String(r.c[0]),32,y+H/2,table?520:W-64);
-    g.textAlign="right"; r.c.slice(1).forEach((v,k)=>g.fillText(String(v),640+k*80,y+H/2,75));
+  bar(80,"#e9ecef",resultTxt().toUpperCase(),34,"#111");
+  const m=calcMVP(); if(m) bar(64,"#f4d06f",`MAN OF THE MATCH: ${m.name} (${m.team})`,30,"#1b1503");
+  const cols=[700,780,865,940,1050];
+  const row=(left,vals,sub,bg,head)=>{
+    const hh=sub?74:48; box(0,y,W,hh,bg||"#fff"); box(0,y+hh-1,W,1,"#d5dde0");
+    txt(left,30,y+24,head?22:26,head?"#52636b":"#05717a","left",610);
+    if(sub) txt(sub,30,y+54,20,"#66747a","left",610);
+    vals.forEach((v,k)=>txt(v,cols[k],y+24,head?22:25,head?"#52636b":k===0?"#000":"#4b5a61","right",80));
+    y+=hh;
+  };
+  inns.forEach(i=>{
+    const inn=S.innings[i], st=stats(inn), bat=inn.balls.filter(b=>b.x!=="wd");
+    y+=24; bar(66,"#0e9f6e",S.teams[i],32,"#fff",`${st.runs}-${st.wk} (${oversTxt(st.legal)})`);
+    if(full()){
+      row("Batter",["R","B","4s","6s","SR"],"","#e4f4ee",true);
+      const idle=[];
+      names(i).forEach(p=>{
+        const f=batFig(inn,p);
+        if(!(f.b||f.out||p===inn.str||p===inn.non)){ idle.push(pname(i,p)); return; }
+        row(pname(i,p),[f.r,f.b,f.f,f.s,f.b?(f.r/f.b*100).toFixed(1):"-"],f.out?(f.out.wt==="r"?"run out":"b "+pname(1-i,f.out.bw)):"not out");
+      });
+      row("Extras",[st.wd+st.nb],`wd ${st.wd}, nb ${st.nb}`);
+      if(idle.length) row("Did not bat",[],idle.join(", "));
+      row("Bowler",["O","R","W","4s","6s"],"","#e4f4ee",true);
+      names(1-i).forEach(p=>{
+        const f=bowlFig(inn,p), mine=bat.filter(b=>b.bw===p);
+        if(f.legal||f.r||mine.length) row(pname(1-i,p),[oversTxt(f.legal),f.r,f.w,mine.filter(b=>b.r===4).length,mine.filter(b=>b.r===6).length]);
+      });
+    } else row(`Fours ${bat.filter(b=>b.r===4).length}   Sixes ${bat.filter(b=>b.r===6).length}   Extras ${st.wd+st.nb}`,[]);
+    row("Over by over",[],"","#e4f4ee",true);
+    buildOversList(inn).forEach(o=>row(`Over ${o.idx+1}:  ${o.balls.map(ballLabel).join("  ")}`,[o.runs]));
   });
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=y+20;
+  const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,W,cv.height);
+  ops.forEach(f=>f(g));
   cv.toBlob(bl=>{
     const a=document.createElement("a"); a.href=URL.createObjectURL(bl);
     a.download=`${S.teams[0]}-vs-${S.teams[1]}-scorecard.png`.replace(/[\\/:*?"<>| ]+/g,"-");
